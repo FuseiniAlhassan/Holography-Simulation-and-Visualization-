@@ -77,3 +77,91 @@ plt.tight_layout()
 plt.savefig("figures")
 plt.show()
 # second code
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+
+# ========================
+# 1. Simple Fresnel Diffraction (static)
+# ========================
+def fresnel_diffraction(N=256, wavelength=633e-9, z=0.1, dx=10e-6):
+    x = np.arange(-N/2, N/2) * dx
+    X, Y = np.meshgrid(x, x)
+    aperture = np.exp(-((X**2 + Y**2) / (0.2e-3)**2))  # Gaussian aperture
+
+    k = 2 * np.pi / wavelength
+    H = np.exp(1j * k / (2*z) * (X**2 + Y**2))
+    U1 = aperture * H
+    U2 = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(U1)))
+    I = np.abs(U2)**2
+
+    plt.figure(figsize=(5,5))
+    plt.imshow(I, cmap="inferno")
+    plt.title("Fresnel Diffraction Pattern")
+    plt.axis("off")
+    plt.savefig("fresnel_diffraction.png", dpi=300, bbox_inches="tight")  # save
+    plt.show()
+
+# ========================
+# 2. Digital Hologram Simulation (static)
+# ========================
+def hologram_simulation(N=256, wavelength=633e-9, z=0.1, dx=10e-6):
+    x = np.arange(-N/2, N/2) * dx
+    X, Y = np.meshgrid(x, x)
+
+    object_field = np.exp(-((X-0.2e-3)**2 + (Y+0.1e-3)**2) / (0.1e-3)**2)
+    ref_wave = np.exp(1j * 2 * np.pi * X / (20*dx))  # tilted reference
+    hologram = np.abs(object_field + ref_wave)**2
+
+    plt.figure(figsize=(5,5))
+    plt.imshow(hologram, cmap="gray")
+    plt.title("Simulated Digital Hologram")
+    plt.axis("off")
+    plt.savefig("digital_hologram.png", dpi=300, bbox_inches="tight")  # save
+    plt.show()
+
+# ========================
+# 3. Hologram Reconstruction (static)
+# ========================
+def hologram_reconstruction(N=256, wavelength=633e-9, z=0.1, dx=10e-6):
+    x = np.arange(-N/2, N/2) * dx
+    X, Y = np.meshgrid(x, x)
+
+    object_field = np.exp(-((X-0.2e-3)**2 + (Y+0.1e-3)**2) / (0.1e-3)**2)
+    ref_wave = np.exp(1j * 2 * np.pi * X / (20*dx))
+    hologram = np.abs(object_field + ref_wave)**2
+
+    k = 2*np.pi / wavelength
+    H = np.exp(-1j * k / (2*z) * (X**2 + Y**2))
+    U1 = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(hologram * H)))
+    I_rec = np.abs(U1)**2
+
+    plt.figure(figsize=(5,5))
+    plt.imshow(I_rec, cmap="inferno")
+    plt.title("Hologram Reconstruction")
+    plt.axis("off")
+    plt.savefig("hologram_reconstruction.png", dpi=300, bbox_inches="tight")  # save
+    plt.show()
+
+# ========================
+# 4. Animated Object Motion (animation)
+# ========================
+def animate_object_motion(N=256, frames=30, wavelength=633e-9, dx=10e-6):
+    x = np.arange(-N/2, N/2) * dx
+    X, Y = np.meshgrid(x, x)
+
+    fig, ax = plt.subplots()
+    img = ax.imshow(np.zeros((N,N)), cmap="gray", animated=True)
+    ax.axis("off")
+
+    def update(frame):
+        shift = (frame - frames/2) * 0.05e-3
+        object_field = np.exp(-((X-shift)**2 + (Y)**2) / (0.1e-3)**2)
+        ref_wave = np.exp(1j * 2 * np.pi * X / (20*dx))
+        hologram = np.abs(object_field + ref_wave)**2
+        img.set_array(hologram)
+        return [img]
+
+    ani = FuncAnimation(fig, update, frames=frames, interval=200, blit=True)
+    ani.save("object_motion.gif", writer="pillow")  # save animation
+    plt.show()
